@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Spiral\RoadRunnerLaravel;
 
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 use Laravel\Octane\ApplicationFactory;
 use Laravel\Octane\Contracts\Client;
 use Laravel\Octane\Events\WorkerStarting;
@@ -12,6 +13,10 @@ use Laravel\Octane\Worker;
 
 final class OctaneWorker extends Worker
 {
+    // Declared here because octane <= 2.23 lacks the parent property; without it the
+    // assignment in boot() would create a dynamic property (deprecated on PHP 8.2+).
+    protected ?Request $bootRequest = null;
+
     public function __construct(
         protected ApplicationFactory $appFactory,
         ?Client $client = null,
@@ -34,6 +39,9 @@ final class OctaneWorker extends Worker
                 [Client::class => $this->client],
             ),
         );
+
+        // A pre-built application (see the Temporal interceptor) may have no request bound; only HTTP handling needs it.
+        $this->bootRequest = $app->bound('request') ? $app->make(Request::class) : null;
 
         $this->dispatchEvent($app, new WorkerStarting($app));
     }
