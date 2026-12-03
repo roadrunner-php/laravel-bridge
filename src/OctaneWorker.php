@@ -42,6 +42,10 @@ final class OctaneWorker extends Worker
             ),
         );
 
+        // Octane's StopWorkerIfNecessary listener resolves the client on every worker error;
+        // without it a failing task reports a binding error instead of its own exception.
+        $app->bound(Client::class) or $app->instance(Client::class, $this->client);
+
         // A pre-built application (see the Temporal interceptor) may have no request bound; only HTTP handling needs it.
         $this->bootRequest = $app->bound('request') ? $app->make(Request::class) : null;
 
