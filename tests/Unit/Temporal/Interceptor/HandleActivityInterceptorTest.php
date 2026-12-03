@@ -8,17 +8,25 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher as DispatcherContract;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
+use Laravel\Octane\Events\OperationReleased;
+use Laravel\Octane\Events\WorkerErrorOccurred;
 use Laravel\Octane\Events\WorkerStarting;
+use Laravel\Octane\Listeners\StopWorkerIfNecessary;
 use Spiral\RoadRunnerLaravel\Temporal\Interceptor\HandleActivityInterceptor;
 use Temporal\DataConverter\EncodedValues;
 use Temporal\Interceptor\ActivityInbound\ActivityInput;
 use Temporal\Interceptor\Header;
 use Testo\Assert;
+use Testo\Core\Exception\SkipTest;
+use Testo\Lifecycle\AfterTest;
+use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
 
 #[Test]
 final class HandleActivityInterceptorTest
 {
+    private ?Container $previousContainer = null;
+
     public function test_activity_result_is_returned(): void
     {
         $result = self::handle(static fn(): string => 'done');
@@ -81,22 +89,79 @@ final class HandleActivityInterceptorTest
         Assert::same($starts, 2);
     }
 
+    public function test_operation_is_released_after_each_activity(): void
+    {
+        \class_exists(OperationReleased::class) or throw new SkipTest('Requires laravel/octane 2.24 or later.');
+        $app = new Application(\sys_get_temp_dir());
+        $events = new Dispatcher($app);
+        $app->instance(DispatcherContract::class, $events);
+        $log = [];
+        $events->listen(OperationReleased::class, static function () use (&$log): void {
+            $log[] = 'released';
+        });
+        $interceptor = new HandleActivityInterceptor();
+
+        self::handle(static function () use (&$log): string {
+            $log[] = 'activity';
+
+            return 'done';
+        }, $interceptor, $app);
+        try {
+            self::handle(static function () use (&$log): never {
+                $log[] = 'activity';
+
+                throw new \DomainException('Activity failed');
+            }, $interceptor, $app);
+        } catch (\DomainException) {
+        }
+
+        Assert::same($log, ['activity', 'released', 'activity', 'released']);
+    }
+
+    public function test_activity_exception_survives_worker_error_listeners(): void
+    {
+        $app = new Application(\sys_get_temp_dir());
+        $events = new Dispatcher($app);
+        $app->instance(DispatcherContract::class, $events);
+        // Registered by Octane's default config; it resolves the Octane client from the sandbox.
+        $events->listen(WorkerErrorOccurred::class, StopWorkerIfNecessary::class);
+        $exception = new \DomainException('Activity failed');
+
+        try {
+            self::handle(static fn() => throw $exception, app: $app);
+        } catch (\Throwable $e) {
+            Assert::same($e, $exception);
+
+            return;
+        }
+
+        Assert::fail('The activity exception was swallowed.');
+    }
+
+    #[BeforeTest]
+    public function setUp(): void
+    {
+        $this->previousContainer = Container::getInstance();
+    }
+
+    #[AfterTest]
+    public function tearDown(): void
+    {
+        // The Application constructor makes every new application the global container.
+        Container::setInstance($this->previousContainer);
+    }
+
     private static function handle(
         callable $activity,
         HandleActivityInterceptor $interceptor = new HandleActivityInterceptor(),
         Application $app = new Application(),
     ): mixed {
-        $previous = Container::getInstance();
-        $app->setBasePath(\sys_get_temp_dir());
+        $app->setBasePath(sys_get_temp_dir());
         Container::setInstance($app);
 
-        try {
-            return $interceptor->handleActivityInbound(
-                new ActivityInput(EncodedValues::empty(), Header::empty()),
-                static fn(ActivityInput $input): mixed => $activity(),
-            );
-        } finally {
-            Container::setInstance($previous);
-        }
+        return $interceptor->handleActivityInbound(
+            new ActivityInput(EncodedValues::empty(), Header::empty()),
+            static fn(ActivityInput $input): mixed => $activity(),
+        );
     }
 }
