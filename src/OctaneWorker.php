@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Laravel\Octane\ApplicationFactory;
 use Laravel\Octane\Contracts\Client;
 use Laravel\Octane\CurrentApplication;
+use Laravel\Octane\Events\OperationReleased;
 use Laravel\Octane\Events\WorkerStarting;
 use Laravel\Octane\RequestContext;
 use Laravel\Octane\Worker;
@@ -64,5 +65,15 @@ final class OctaneWorker extends Worker
 
             throw $e;
         }
+    }
+
+    /**
+     * Dispatches `OperationReleased` on octane 2.24+, where listeners such as `ReleaseFreedMemory` rely on it.
+     *
+     * Call it once the loop no longer holds the request, task or tick.
+     */
+    public function operationReleased(): void
+    {
+        \class_exists(OperationReleased::class) and parent::operationReleased();
     }
 }

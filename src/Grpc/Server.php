@@ -142,6 +142,11 @@ final class Server
                     }
                 }
             });
+
+            unset($request);
+
+            // The Octane worker contract has no such method; workers on octane 2.24+ implement it.
+            \method_exists($this->worker, 'operationReleased') and $this->worker->operationReleased();
         }
     }
 

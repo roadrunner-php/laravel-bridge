@@ -33,6 +33,8 @@ final class HandleActivityInterceptor implements ActivityInboundInterceptor
             }
         });
 
+        $worker->operationReleased();
+
         if ($result instanceof TaskExceptionResult) {
             // Octane flattens the failure into a TaskException; Temporal needs the original
             // instance to keep its type for retry policies and failure details.

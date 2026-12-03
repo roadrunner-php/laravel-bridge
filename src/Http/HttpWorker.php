@@ -51,6 +51,10 @@ final readonly class HttpWorker implements WorkerInterface
                 ]));
 
                 $worker->handle($request, $context);
+
+                unset($psr7Request, $request, $context);
+
+                $worker->operationReleased();
             }
         } catch (\Throwable $e) {
             if (!$e instanceof RelayException) {
