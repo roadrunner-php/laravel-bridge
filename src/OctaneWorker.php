@@ -8,7 +8,9 @@ use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Laravel\Octane\ApplicationFactory;
 use Laravel\Octane\Contracts\Client;
+use Laravel\Octane\CurrentApplication;
 use Laravel\Octane\Events\WorkerStarting;
+use Laravel\Octane\RequestContext;
 use Laravel\Octane\Worker;
 
 final class OctaneWorker extends Worker
@@ -44,5 +46,19 @@ final class OctaneWorker extends Worker
         $this->bootRequest = $app->bound('request') ? $app->make(Request::class) : null;
 
         $this->dispatchEvent($app, new WorkerStarting($app));
+    }
+
+    #[\Override]
+    public function handle(Request $request, RequestContext $context): void
+    {
+        try {
+            parent::handle($request, $context);
+        } catch (\Throwable $e) {
+            // Octane switches back to the base application only at the very end of its finally block;
+            // a failure before that leaves the flushed sandbox as the global container.
+            CurrentApplication::set($this->app);
+
+            throw $e;
+        }
     }
 }
