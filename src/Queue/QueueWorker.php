@@ -56,6 +56,10 @@ final class QueueWorker implements WorkerInterface
                     $options,
                 );
             });
+
+            unset($task, $app);
+
+            $worker->operationReleased();
         }
     }
 
