@@ -31,6 +31,20 @@ The format is based on [Keep a Changelog][keepachangelog] and this project adher
 
 [#147]:https://github.com/roadrunner-php/laravel-bridge/issues/147
 
+## [6.9.0](https://github.com/roadrunner-php/laravel-bridge/compare/6.8.0...6.9.0) (2026-12-05)
+
+
+### Features
+
+* dispatch OperationReleased after each request, task, gRPC call and Temporal activity ([99f6d2d](https://github.com/roadrunner-php/laravel-bridge/commit/99f6d2dd39b43a234b449ed353544e55334222ec))
+
+
+### Bug Fixes
+
+* restore the base application when Octane request handling fails ([3a47ff4](https://github.com/roadrunner-php/laravel-bridge/commit/3a47ff40ff1bd4de851257868e5520c74ec5bffa))
+* set boot request in OctaneWorker::boot() ([4d8fcdf](https://github.com/roadrunner-php/laravel-bridge/commit/4d8fcdfe59e34cf30d9b7dc41e7c1151c76d9bfc))
+* **temporal:** keep the activity exception when worker error listeners run ([9c3846c](https://github.com/roadrunner-php/laravel-bridge/commit/9c3846c8aa940d7d57fabd7cccc1c93a3a416eb0))
+
 ## [6.8.0](https://github.com/roadrunner-php/laravel-bridge/compare/6.7.0...6.8.0) (2026-11-21)
 
 
