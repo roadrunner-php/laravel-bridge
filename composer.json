@@ -52,7 +52,7 @@
     },
     "require-dev": {
         "laravel/framework": "^12.0|^13.0",
-        "spiral/code-style": "^2.3.1",
+        "bamarni/composer-bin-plugin": "^1.8",
         "rector/rector": "^2.0",
         "guzzlehttp/guzzle": "^7.0",
         "mockery/mockery": "^1.6",
@@ -79,8 +79,8 @@
         "get:rr": "dload get rr",
         "get:temporal": "dload get temporal",
         "get:protoc": "dload get protoc protoc-gen-php-grpc",
-        "cs:diff": "php-cs-fixer fix --dry-run -v --diff",
-        "cs:fix": "php-cs-fixer fix -v",
+        "cs:diff": "php-cs-fixer fix --dry-run -v --diff --config=vendor-bin/code-style/.php-cs-fixer.dist.php",
+        "cs:fix": "php-cs-fixer fix -v --config=vendor-bin/code-style/.php-cs-fixer.dist.php",
         "refactor": "rector process --config=rector.php",
         "refactor:ci": "rector process --config=rector.php --dry-run --ansi",
         "phpstan": "phpstan analyze -c ./phpstan.neon.dist --no-progress --ansi",
@@ -90,10 +90,16 @@
     },
     "config": {
         "allow-plugins": {
+            "bamarni/composer-bin-plugin": true,
             "llm/skills": true
         }
     },
     "extra": {
+        "bamarni-bin": {
+            "bin-links": true,
+            "forward-command": false,
+            "target-directory": "vendor-bin"
+        },
         "laravel": {
             "providers": [
                 "Spiral\\RoadRunnerLaravel\\ServiceProvider",
