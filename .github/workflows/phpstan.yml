@@ -37,5 +37,8 @@ jobs:
         with:
           dependency-versions: highest
 
+      - name: Install PHPStan
+        run: composer bin phpstan install --no-interaction --no-progress
+
       - name: Run PHPStan
         run: composer phpstan
