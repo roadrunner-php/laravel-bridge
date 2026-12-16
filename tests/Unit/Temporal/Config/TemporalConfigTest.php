@@ -7,6 +7,7 @@ namespace Spiral\RoadRunnerLaravel\Tests\Unit\Temporal\Config;
 use Spiral\RoadRunnerLaravel\Temporal\Config\ClientConfig;
 use Spiral\RoadRunnerLaravel\Temporal\Config\ConnectionConfig;
 use Spiral\RoadRunnerLaravel\Temporal\Config\TemporalConfig;
+use Spiral\RoadRunnerLaravel\Temporal\Config\TlsConfig;
 use Spiral\RoadRunnerLaravel\Temporal\Interceptor\HandleActivityInterceptor;
 use Temporal\Client\ClientOptions;
 use Temporal\Exception\ExceptionInterceptorInterface;
@@ -50,6 +51,92 @@ final class TemporalConfigTest
         Assert::same($config->getAddress(), 'temporal:7233');
         Assert::same($config->getTemporalNamespace(), 'billing');
         Assert::same($config->getClientOptions(), $client->options);
+    }
+
+    public function test_client_is_built_from_an_array(): void
+    {
+        $config = new TemporalConfig([
+            'client' => 'main',
+            'clients' => ['main' => [
+                'address' => 'temporal:7233',
+                'namespace' => 'billing',
+                'tls' => [
+                    'rootCerts' => '/ca.pem',
+                    'privateKey' => '/client.key',
+                    'certChain' => '/client.crt',
+                    'serverName' => 'temporal.local',
+                ],
+                'authToken' => 'secret',
+            ]],
+        ]);
+
+        $client = $config->getClientConfig('main');
+
+        Assert::equals($client->connection, new ConnectionConfig(
+            'temporal:7233',
+            new TlsConfig('/ca.pem', '/client.key', '/client.crt', 'temporal.local'),
+            'secret',
+        ));
+        Assert::same($client->options->namespace, 'billing');
+        Assert::same($config->getAddress(), 'temporal:7233');
+        Assert::same($config->getTemporalNamespace(), 'billing');
+        Assert::same($config->getClientOptions()->namespace, 'billing');
+    }
+
+    public function test_array_client_needs_only_the_address(): void
+    {
+        $client = self::arrayClient(['address' => 'temporal:7233']);
+
+        Assert::null($client->connection->tls);
+        Assert::null($client->connection->authToken);
+        Assert::same($client->options->namespace, 'default');
+    }
+
+    public function test_empty_optional_values_of_an_array_client_mean_not_set(): void
+    {
+        $client = self::arrayClient([
+            'address' => 'temporal:7233',
+            'tls' => ['rootCerts' => '', 'privateKey' => null],
+            'authToken' => '',
+        ]);
+
+        Assert::equals($client->connection->tls, new TlsConfig());
+        Assert::null($client->connection->authToken);
+    }
+
+    public function test_empty_tls_array_makes_the_connection_secure(): void
+    {
+        Assert::true(self::arrayClient(['address' => 'temporal:7233', 'tls' => []])->connection->isSecure());
+    }
+
+    public function test_stringable_token_of_an_array_client_stays_dynamic(): void
+    {
+        $token = new class implements \Stringable {
+            public function __toString(): string
+            {
+                return 'dynamic';
+            }
+        };
+
+        $client = self::arrayClient(['address' => 'temporal:7233', 'authToken' => $token]);
+
+        Assert::same($client->connection->authToken, $token);
+    }
+
+    #[DataSet([[], '`clients.default.address`'], 'no address')]
+    #[DataSet([['address' => ''], '`clients.default.address`'], 'empty address')]
+    #[DataSet([['address' => 'a:1', 'namespace' => ''], '`clients.default.namespace`'], 'empty namespace')]
+    #[DataSet([['address' => 'a:1', 'tls' => true], '`clients.default.tls` must be an array'], 'tls is not an array')]
+    #[DataSet([['address' => 'a:1', 'tls' => ['rootCerts' => 5]], '`clients.default.tls.rootCerts`'], 'root certificates')]
+    #[DataSet([['address' => 'a:1', 'tls' => ['privateKey' => 5]], '`clients.default.tls.privateKey`'], 'private key')]
+    #[DataSet([['address' => 'a:1', 'tls' => ['certChain' => 5]], '`clients.default.tls.certChain`'], 'certificate chain')]
+    #[DataSet([['address' => 'a:1', 'tls' => ['serverName' => 5]], '`clients.default.tls.serverName`'], 'server name')]
+    #[DataSet([['address' => 'a:1', 'authToken' => false], '`clients.default.authToken`'], 'token of a wrong type')]
+    public function test_invalid_array_client_is_rejected(array $client, string $message): never
+    {
+        Expect::exception(\InvalidArgumentException::class)->withMessageContaining($message);
+
+        self::arrayClient($client);
     }
 
     public function test_unknown_client_config_throws(): never
@@ -199,5 +286,13 @@ final class TemporalConfigTest
             (new TemporalConfig(['interceptors' => ['App\\Interceptor', $instance]]))->getInterceptors(),
             ['App\\Interceptor', $instance],
         );
+    }
+
+    /**
+     * @param array<string, mixed> $client
+     */
+    private static function arrayClient(array $client): ClientConfig
+    {
+        return (new TemporalConfig(['clients' => ['default' => $client]]))->getClientConfig('default');
     }
 }

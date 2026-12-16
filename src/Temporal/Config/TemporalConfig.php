@@ -16,7 +16,7 @@ use Temporal\Worker\WorkerOptions;
  * Supported options:
  *
  *     client: non-empty-string,
- *     clients: array<non-empty-string, ClientConfig>,
+ *     clients: array<non-empty-string, ClientConfig|TClient>,
  *     defaultWorker: non-empty-string,
  *     workers: array<non-empty-string, WorkerOptions|TWorker>,
  *     declarations?: class-string[],
@@ -25,6 +25,20 @@ use Temporal\Worker\WorkerOptions;
  *     address?: non-empty-string (deprecated),
  *     clientOptions?: ClientOptions (deprecated)
  *
+ * Clients described by arrays of scalars survive `artisan config:cache`, {@see ClientConfig} objects do not.
+ * In such an array an empty string means the same as a missing optional value.
+ *
+ * @psalm-type TClient = array{
+ *     address: non-empty-string,
+ *     namespace?: non-empty-string,
+ *     tls?: array{
+ *         rootCerts?: string|null,
+ *         privateKey?: string|null,
+ *         certChain?: string|null,
+ *         serverName?: string|null
+ *     }|null,
+ *     authToken?: string|\Stringable|null
+ * }
  * @psalm-type TInterceptor = Interceptor|class-string<Interceptor>|Autowire<Interceptor>
  * @psalm-type TExceptionInterceptor = ExceptionInterceptorInterface|class-string<ExceptionInterceptorInterface>|non-empty-string
  * @psalm-type TWorker = array{
@@ -229,6 +243,38 @@ final class TemporalConfig
     }
 
     /**
+     * @param array<array-key, mixed> $client
+     */
+    private static function clientConfig(string $name, array $client): ClientConfig
+    {
+        $option = "clients.{$name}";
+
+        $tls = $client['tls'] ?? null;
+        $tls === null || \is_array($tls) or throw new \InvalidArgumentException(
+            "Temporal option `{$option}.tls` must be an array.",
+        );
+
+        $token = $client['authToken'] ?? null;
+
+        return new ClientConfig(
+            new ConnectionConfig(
+                address: self::nonEmptyString($client['address'] ?? null, "{$option}.address"),
+                // An empty array is a TLS connection with the default certificates.
+                tls: $tls === null ? null : new TlsConfig(
+                    rootCerts: self::optionalString($tls['rootCerts'] ?? null, "{$option}.tls.rootCerts"),
+                    privateKey: self::optionalString($tls['privateKey'] ?? null, "{$option}.tls.privateKey"),
+                    certChain: self::optionalString($tls['certChain'] ?? null, "{$option}.tls.certChain"),
+                    serverName: self::optionalString($tls['serverName'] ?? null, "{$option}.tls.serverName"),
+                ),
+                authToken: $token instanceof \Stringable ? $token : self::optionalString($token, "{$option}.authToken"),
+            ),
+            (new ClientOptions())->withNamespace(
+                self::nonEmptyString($client['namespace'] ?? 'default', "{$option}.namespace"),
+            ),
+        );
+    }
+
+    /**
      * @return non-empty-string
      */
     private static function nonEmptyString(mixed $value, string $option): string
@@ -240,10 +286,23 @@ final class TemporalConfig
         return $value;
     }
 
+    /**
+     * @return non-empty-string|null
+     */
+    private static function optionalString(mixed $value, string $option): ?string
+    {
+        // An environment variable that is declared without a value is read as an empty string.
+        return $value === null || $value === '' ? null : self::nonEmptyString($value, $option);
+    }
+
     private function findClientConfig(string $name): ?ClientConfig
     {
         $client = ((array) ($this->config['clients'] ?? []))[$name] ?? null;
 
-        return $client instanceof ClientConfig ? $client : null;
+        return match (true) {
+            $client instanceof ClientConfig => $client,
+            \is_array($client) => self::clientConfig($name, $client),
+            default => null,
+        };
     }
 }

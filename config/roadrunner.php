@@ -65,7 +65,20 @@ return [
     ],
 
     'temporal' => [
-        'address' => env('TEMPORAL_ADDRESS', '127.0.0.1:7233'),
+        'client' => 'default',
+        'clients' => [
+            'default' => [
+                'address' => env('TEMPORAL_ADDRESS', '127.0.0.1:7233'),
+                'namespace' => env('TEMPORAL_NAMESPACE', 'default'),
+                // 'tls' => [
+                //     'rootCerts' => '/path/to/ca.pem',
+                //     'privateKey' => '/path/to/client.key',
+                //     'certChain' => '/path/to/client.crt',
+                //     'serverName' => 'my.temporal.server',
+                // ],
+                // 'authToken' => env('TEMPORAL_API_KEY'),
+            ],
+        ],
         'defaultWorker' => env('TEMPORAL_TASK_QUEUE', TemporalWorkerFactoryInterface::DEFAULT_TASK_QUEUE),
         'workers' => [],
         'declarations' => [
