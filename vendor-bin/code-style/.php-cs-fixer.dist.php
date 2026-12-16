@@ -8,7 +8,8 @@ $root = \dirname(__DIR__, 2);
 
 return \Spiral\CodeStyle\Builder::create()
     ->include($root . '/src')
-    ->include($root . '/bin')
+    // A directory is searched only for *.php files, and the entry point has no extension.
+    ->include($root . '/bin/rr-worker')
     ->include($root . '/config')
     ->include($root . '/tests')
     ->include(__FILE__)
