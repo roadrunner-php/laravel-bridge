@@ -94,8 +94,6 @@ final class QueueWorker implements WorkerInterface
 
             $this->raiseAfterJobEvent($job);
         } catch (\Throwable $e) {
-            report($e);
-
             $this->handleJobException($job, $options, $e);
         }
     }

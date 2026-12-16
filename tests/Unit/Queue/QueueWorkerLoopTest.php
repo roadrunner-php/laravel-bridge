@@ -18,7 +18,6 @@ use Testo\Assert;
 use Testo\Core\Exception\SkipTest;
 use Testo\Lifecycle\AfterTest;
 use Testo\Lifecycle\BeforeTest;
-use Testo\Skip;
 use Testo\Test;
 
 /**
@@ -117,7 +116,6 @@ final class QueueWorkerLoopTest
         Assert::same(\array_column($this->replies(), 'type'), [Type::REQUEUE, Type::ERROR]);
     }
 
-    #[Skip('Bug: both QueueWorker::process() and runJob() report the job exception')]
     public function test_job_exception_is_reported_once(): void
     {
         $this->pushTask('failing', ['maxTries' => 5]);
