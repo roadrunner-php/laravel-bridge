@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package acceptance;
+
+service Echo {
+  rpc Say (Text) returns (Text);
+}
+
+message Text {
+  string value = 1;
+}
