@@ -6,8 +6,10 @@ namespace Spiral\RoadRunnerLaravel\Tests\Unit\Queue;
 
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Queue\Queue;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Foundation\Application;
 use Illuminate\Queue\QueueManager;
+use Illuminate\Support\Facades\Facade;
 use RoadRunner\Jobs\DTO\V1\Stat;
 use RoadRunner\Jobs\DTO\V1\Stats;
 use Spiral\RoadRunnerLaravel\Queue\QueueServiceProvider;
@@ -53,6 +55,35 @@ final class QueueServiceProviderTest
         $queue->pushRaw('{}');
     }
 
+    public function test_after_commit_connection_drops_jobs_of_a_rolled_back_transaction(): void
+    {
+        $transactions = new DatabaseTransactionsManager();
+        $queue = self::connect(['queue' => 'mails', 'after_commit' => true], $transactions);
+
+        $transactions->begin('default', 1);
+        $result = $queue->push(new \stdClass());
+        $transactions->rollback('default', 0);
+
+        Assert::null($result);
+        Assert::same($this->relay->calls(), []);
+    }
+
+    public function test_connection_without_after_commit_sends_jobs_inside_a_transaction(): void
+    {
+        // The stats of a running pipeline, then the push itself.
+        $this->relay
+            ->reply((new Stats(['stats' => [new Stat(['pipeline' => 'mails', 'ready' => true])]]))->serializeToString())
+            ->reply('');
+        $transactions = new DatabaseTransactionsManager();
+        $queue = self::connect(['queue' => 'mails'], $transactions);
+
+        $transactions->begin('default', 1);
+        $result = $queue->push(new \stdClass());
+
+        Assert::notNull($result);
+        Assert::same(\array_column($this->relay->calls(), 0), ['jobs.Stat', 'jobs.Push']);
+    }
+
     /**
      * @param array<string, mixed> $config
      */
@@ -84,15 +115,18 @@ final class QueueServiceProviderTest
     /**
      * @param array<string, mixed> $config
      */
-    private static function connect(array $config): Queue
+    private static function connect(array $config, ?DatabaseTransactionsManager $transactions = null): Queue
     {
         $app = new Application(\sys_get_temp_dir());
+        $transactions === null or $app->instance('db.transactions', $transactions);
         $app->instance('config', new Repository([
             'queue' => ['connections' => ['rr' => ['driver' => 'roadrunner'] + $config]],
         ]));
         $app->singleton('queue', static fn(Application $app): QueueManager => new QueueManager($app));
         $app->register(QueueServiceProvider::class);
         $app->boot();
+        Facade::clearResolvedInstances();
+        Facade::setFacadeApplication($app);
 
         return $app->make('queue')->connection('rr');
     }

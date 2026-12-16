@@ -151,6 +151,39 @@ final class RoadRunnerQueueTest
     }
 
     #[DataProvider('dispatchMethods')]
+    public function test_queue_dispatching_after_commit_holds_jobs_without_their_own_setting(?int $delay): void
+    {
+        $pushed = [];
+        $rpc = $this->buildRpcMock('q', static function (JobProto $job) use (&$pushed): void {
+            $pushed[] = $job;
+        });
+
+        $transactions = new DatabaseTransactionsManager();
+        $container = new Container();
+        $container->instance('db.transactions', $transactions);
+
+        $queue = new RoadRunnerQueue(new Jobs($rpc), $rpc, 'q', dispatchAfterCommit: true);
+        $queue->setContainer($container);
+
+        $immediate = new \stdClass();
+        $immediate->afterCommit = false;
+
+        $transactions->begin('default', 1);
+
+        $held = $delay === null ? $queue->push(new \stdClass()) : $queue->later($delay, new \stdClass());
+        Assert::null($held);
+        Assert::same($pushed, []);
+
+        $sent = $delay === null ? $queue->push($immediate) : $queue->later($delay, $immediate);
+        Assert::count($pushed, 1);
+        Assert::same($sent, $pushed[0]->getId());
+
+        $transactions->commit('default', 1, 0);
+
+        Assert::count($pushed, 2);
+    }
+
+    #[DataProvider('dispatchMethods')]
     public function test_dispatch_before_commit_returns_task_id(?int $delay): void
     {
         $pushed = [];
