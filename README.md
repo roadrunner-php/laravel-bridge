@@ -9,8 +9,10 @@
 
 <div align="center">
 
+[![Documentation](https://img.shields.io/badge/Documentation-blue?style=for-the-badge&logo=gitbook&logoColor=white)](https://docs.roadrunner.dev/docs/integrations/laravel)
 [![Sponsor](https://img.shields.io/static/v1?style=for-the-badge&label=&message=Sponsor&logo=githubsponsors&logoColor=white&color=%23EA4AAA)](https://github.com/sponsors/roadrunner-server)
 
+[![Codecov](https://codecov.io/gh/roadrunner-php/laravel-bridge/branch/master/graph/badge.svg)](https://app.codecov.io/gh/roadrunner-php/laravel-bridge/tree/master)
 [![Mutation testing badge](https://img.shields.io/endpoint?style=flat&url=https%3A%2F%2Fbadge-api.stryker-mutator.io%2Fgithub.com%2Froadrunner-php%2Flaravel-bridge%2Fmaster)](https://dashboard.stryker-mutator.io/reports/github.com/roadrunner-php/laravel-bridge/master)
 
 </div>
@@ -151,8 +153,6 @@ Configure a new connection in `config/queue.php`:
    'roadrunner' => [
       'driver' => 'roadrunner',
       'queue' => env('RR_QUEUE', 'default'),
-      'retry_after' => (int) env('RR_QUEUE_RETRY_AFTER', 90),
-      'after_commit' => false,
    ],
 ],
 ```
@@ -163,6 +163,7 @@ Update your `.rr.yaml` file to include the Jobs section:
 jobs:
   pool:
     num_workers: 4
+  consume: [ "default" ]
   pipelines:
     default:
       driver: memory
@@ -229,7 +230,9 @@ namespace App\GRPC\Interceptors;
 use Spiral\Interceptors\Context\CallContextInterface;
 use Spiral\Interceptors\HandlerInterface;
 use Spiral\Interceptors\InterceptorInterface;
+use Attribute;
 
+#[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_METHOD)] // Needed only to use it as an attribute, see below
 class LoggingInterceptor implements InterceptorInterface
 {
     public function intercept(CallContextInterface $context, HandlerInterface $handler): mixed
@@ -318,6 +321,11 @@ class RoleInterceptor implements InterceptorInterface
 
         return $handler->handle($context);
     }
+
+    private function checkRole(string $role): bool
+    {
+        // Your logic here
+    }
 }
 ```
 
@@ -331,6 +339,7 @@ namespace App\GRPC;
 use App\GRPC\Interceptors\LoggingInterceptor;
 use App\GRPC\Interceptors\AuthInterceptor;
 use App\GRPC\Interceptors\RoleInterceptor;
+use Spiral\RoadRunner\GRPC;
 
 #[LoggingInterceptor]
 #[AuthInterceptor]
@@ -369,7 +378,7 @@ return [
                 [
                     'connection' => '127.0.0.1:9001', // gRPC server address
                     'interfaces' => [
-                        \App\Grpc\EchoServiceInterface::class,
+                        \App\GRPC\EchoServiceInterface::class,
                     ],
                     // 'tls' => [ ... ] // Optional TLS configuration
                 ],
@@ -386,20 +395,21 @@ You can inject `Spiral\Grpc\Client\ServiceClientProvider` into your services or 
 
 ```php
 use Spiral\Grpc\Client\ServiceClientProvider;
-use App\Grpc\EchoServiceInterface;
-use App\Grpc\EchoRequest;
+use Spiral\RoadRunner\GRPC\Context;
+use App\GRPC\EchoServiceInterface;
+use App\GRPC\EchoRequest;
 
 class GrpcController extends Controller
 {
     public function callService(ServiceClientProvider $provider)
     {
         /** @var EchoServiceInterface $client */
-        $client = $provider->get(EchoServiceInterface::class);
+        $client = $provider->getServiceClient(EchoServiceInterface::class);
 
         $request = new EchoRequest();
         $request->setMessage('Hello from client!');
 
-        $response = $client->Echo($request);
+        $response = $client->Echo(new Context([]), $request);
 
         return $response->getMessage();
     }
@@ -501,6 +511,8 @@ class YourService
 #### Service Container Resolution
 
 ```php
+use Psr\Log\LoggerInterface;
+
 // Get logger from container
 $logger = app(LoggerInterface::class);
 // Or using the alias
@@ -525,6 +537,12 @@ and processing them in your Laravel application.
 The predefined workers are configured in the `config/roadrunner.php` file:
 
 ```php
+use Spiral\RoadRunner\Environment\Mode;
+use Spiral\RoadRunnerLaravel\Grpc\GrpcWorker;
+use Spiral\RoadRunnerLaravel\Http\HttpWorker;
+use Spiral\RoadRunnerLaravel\Queue\QueueWorker;
+use Spiral\RoadRunnerLaravel\Temporal\TemporalWorker;
+
 return [
     // ... other configuration options ...
 
@@ -563,6 +581,10 @@ class CustomWorker implements WorkerInterface
 After creating your custom worker, you need to register it in the `config/roadrunner.php` file:
 
 ```php
+use Spiral\RoadRunner\Environment\Mode;
+use Spiral\RoadRunnerLaravel\Http\HttpWorker;
+use Spiral\RoadRunnerLaravel\Queue\QueueWorker;
+
 return [
     // ... other configuration options ...
 
@@ -583,7 +605,7 @@ set by the RoadRunner server for your plugin.
 ### Example: Centrifugo Worker
 
 Here's an example of a custom worker for the [Centrifuge](https://docs.roadrunner.dev/docs/plugins/centrifuge) plugin,
-built on the [roadrunner-php/centrifugo](https://github.com/roadrunner-php/centrifugo) package:
+built on the [roadrunner/centrifugo](https://github.com/roadrunner-php/centrifugo) package:
 
 ```php
 namespace App\Workers;
@@ -618,7 +640,10 @@ class CentrifugoWorker implements WorkerInterface
                     $request instanceof Request\Subscribe => $request->respond(new Payload\SubscribeResponse()),
                     // Handle client publish
                     $request instanceof Request\Publish => $request->respond(new Payload\PublishResponse()),
-                    default => null,
+                    // The request could not be parsed
+                    $request instanceof Request\Invalid => $worker->error($request->getException()->getMessage()),
+                    // Every request needs a response
+                    default => $request->error(404, 'Not supported'),
                 };
             } catch (\Throwable $e) {
                 $request->error((int) $e->getCode(), $e->getMessage());
@@ -655,7 +680,7 @@ If you find this package helpful, please consider giving it a star on GitHub.
 Your support helps make the project more visible to other developers who might benefit from it!
 
 [![Issues][badge_issues]][link_issues]
-[![Issues][badge_pulls]][link_pulls]
+[![Pull requests][badge_pulls]][link_pulls]
 
 If you find any package errors, please, [make an issue][link_create_issue] in a current repository.
 
