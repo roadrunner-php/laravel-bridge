@@ -31,6 +31,34 @@ The format is based on [Keep a Changelog][keepachangelog] and this project adher
 
 [#147]:https://github.com/roadrunner-php/laravel-bridge/issues/147
 
+## [6.9.1](https://github.com/roadrunner-php/laravel-bridge/compare/6.9.0...6.9.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **cache:** keep a lock without a timeout until it is released ([#220](https://github.com/roadrunner-php/laravel-bridge/issues/220)) ([f1029ac](https://github.com/roadrunner-php/laravel-bridge/commit/f1029acc98401d9ec617a31c4ce4ce428be9304a))
+* load the cache store and the queue on Laravel 12 ([#218](https://github.com/roadrunner-php/laravel-bridge/issues/218)) ([db4750f](https://github.com/roadrunner-php/laravel-bridge/commit/db4750f85dfde16ece69fbe69f8699f2aa2996a4))
+* **queue:** count job attempts from one ([#221](https://github.com/roadrunner-php/laravel-bridge/issues/221)) ([5d4df9a](https://github.com/roadrunner-php/laravel-bridge/commit/5d4df9a68f4d83bc6c18b2598eb3c5c9276a1891))
+* **queue:** report a job exception once ([#222](https://github.com/roadrunner-php/laravel-bridge/issues/222)) ([bac2877](https://github.com/roadrunner-php/laravel-bridge/commit/bac28777bb400fec590d299a79ca40dfdd50f131))
+* **queue:** respect the after_commit option of the connection ([#226](https://github.com/roadrunner-php/laravel-bridge/issues/226)) ([e44c738](https://github.com/roadrunner-php/laravel-bridge/commit/e44c73811b2749a5be32ec619f22878b9ffca7ba))
+* **queue:** treat a negative delay of later() as no delay ([#230](https://github.com/roadrunner-php/laravel-bridge/issues/230)) ([19010ab](https://github.com/roadrunner-php/laravel-bridge/commit/19010ab266595f22f00e0559e7413945e288ef1c))
+
+
+### Documentation
+
+* refresh README badges and fix outdated examples ([#214](https://github.com/roadrunner-php/laravel-bridge/issues/214)) ([f5f0b15](https://github.com/roadrunner-php/laravel-bridge/commit/f5f0b1532c50715b1a861b60f1367ecac3b8a159))
+* remove the Documentation badge from the README ([#223](https://github.com/roadrunner-php/laravel-bridge/issues/223)) ([e0bf2be](https://github.com/roadrunner-php/laravel-bridge/commit/e0bf2be2483bc0b999def36cd5badef78baf98f9))
+
+
+### Dependencies
+
+* require app-logger 2.0 ([#210](https://github.com/roadrunner-php/laravel-bridge/issues/210)) ([b321be5](https://github.com/roadrunner-php/laravel-bridge/commit/b321be5a338e0a407e2a3951c77326a28a55a95c))
+
+
+### Code Refactoring
+
+* fix ignored PHPStan errors ([#225](https://github.com/roadrunner-php/laravel-bridge/issues/225)) ([3302afe](https://github.com/roadrunner-php/laravel-bridge/commit/3302afe3201d08fd1f41166c34ec337626814bc8))
+
 ## [6.9.0](https://github.com/roadrunner-php/laravel-bridge/compare/6.8.0...6.9.0) (2026-12-05)
 
 
