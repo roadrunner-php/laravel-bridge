@@ -23,13 +23,18 @@ final class RoadRunnerQueue extends Queue implements QueueContract
     /**
      * @param non-empty-string $default
      * @param array<mixed> $defaultOptions
+     * @param bool $dispatchAfterCommit Hold the jobs back until the open database transactions are committed,
+     *        unless a job sets its own `$afterCommit`.
      */
     public function __construct(
         private readonly Jobs $jobs,
         private readonly RPCInterface $rpc,
         private readonly string $default = 'default',
         private readonly array $defaultOptions = [],
-    ) {}
+        bool $dispatchAfterCommit = false,
+    ) {
+        $this->dispatchAfterCommit = $dispatchAfterCommit;
+    }
 
     #[\Override]
     public function push($job, $data = '', $queue = null): ?string

@@ -152,6 +152,7 @@ Configure a new connection in `config/queue.php`:
    'roadrunner' => [
       'driver' => 'roadrunner',
       'queue' => env('RR_QUEUE', 'default'),
+      'after_commit' => false, // true: send jobs only after the open database transactions are committed
    ],
 ],
 ```

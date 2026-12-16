@@ -37,6 +37,12 @@ final class RoadRunnerConnector implements ConnectorInterface
             'The `options` option of a RoadRunner queue connection must be an array.',
         );
 
-        return new RoadRunnerQueue(new Jobs($rpc), $rpc, $queue, $options);
+        return new RoadRunnerQueue(
+            new Jobs($rpc),
+            $rpc,
+            $queue,
+            $options,
+            (bool) ($config['after_commit'] ?? false),
+        );
     }
 }
