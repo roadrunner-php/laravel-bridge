@@ -38,6 +38,15 @@ final class CacheTest
         Assert::null(self::get('missing'));
     }
 
+    public function test_lock_without_a_timeout_is_held_until_it_is_released(): void
+    {
+        Assert::same(self::server()->json('POST', '/locks/forever'), ['acquired' => true]);
+        Assert::same(self::server()->json('POST', '/locks/forever'), ['acquired' => false]);
+
+        self::server()->json('DELETE', '/locks/forever');
+        Assert::same(self::server()->json('POST', '/locks/forever'), ['acquired' => true]);
+    }
+
     private static function get(string $key): mixed
     {
         return self::server()->json('GET', "/cache/$key")['value'];

@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   acceptance:
-    name: Acceptance (PHP ${{ matrix.php-version }})
+    name: Acceptance (PHP ${{ matrix.php-version }}, ${{ matrix.dependencies }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -25,6 +25,12 @@ jobs:
         php-version:
           - '8.2'
           - '8.5'
+        dependencies:
+          - highest
+        include:
+          # Laravel 12 on a PHP version that validates #[\Override].
+          - php-version: '8.5'
+            dependencies: lowest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -39,9 +45,9 @@ jobs:
           coverage: none
 
       - name: Install Composer dependencies
-        uses: ramsey/composer-install@v3
+        uses: ramsey/composer-install@v4
         with:
-          dependency-versions: highest
+          dependency-versions: ${{ matrix.dependencies }}
 
       - name: Download RoadRunner
         run: composer get:rr

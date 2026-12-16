@@ -52,3 +52,11 @@ Route::post('/cache/{key}/increment', static fn(Request $request, string $key): 
 ]);
 
 Route::delete('/cache/{key}', static fn(string $key): array => ['deleted' => Cache::store('roadrunner')->forget($key)]);
+
+Route::post('/locks/{name}', static fn(string $name): array => ['acquired' => Cache::lock($name)->get()]);
+
+Route::delete('/locks/{name}', static function (string $name): array {
+    Cache::lock($name)->forceRelease();
+
+    return ['released' => $name];
+});
