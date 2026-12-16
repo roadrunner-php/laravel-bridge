@@ -87,17 +87,17 @@ final class RoadRunnerJobTest
         $job = new RoadRunnerJob(\Mockery::mock(Application::class), $task);
 
         Assert::same($job->getJobId(), 'task-1');
-        Assert::same($job->attempts(), 3);
+        Assert::same($job->attempts(), 4);
     }
 
-    public function test_attempts_is_zero_without_the_header(): void
+    public function test_first_attempt_has_no_header(): void
     {
         $task = self::task('{"job":"X","data":{}}');
         $task->shouldReceive('getHeaderLine')->with('attempts')->andReturn('');
 
         $job = new RoadRunnerJob(\Mockery::mock(Application::class), $task);
 
-        Assert::same($job->attempts(), 0);
+        Assert::same($job->attempts(), 1);
     }
 
     public function test_fire_calls_the_handler_and_completes_the_task(): void

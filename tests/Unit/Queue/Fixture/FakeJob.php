@@ -25,7 +25,7 @@ final class FakeJob extends RoadRunnerJob
      */
     public function __construct(
         private readonly array $payload = [],
-        private readonly int $attempts = 0,
+        private readonly int $attempts = 1,
         private readonly ?\Closure $onFire = null,
     ) {}
 
