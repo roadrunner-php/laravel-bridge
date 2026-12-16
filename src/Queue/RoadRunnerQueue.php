@@ -138,7 +138,7 @@ final class RoadRunnerQueue extends Queue implements QueueContract
 
         return \max(0, $delay instanceof \DateTimeInterface
             ? $delay->getTimestamp() - $this->currentTime()
-            : (int) $delay);
+            : $delay);
     }
 
     /**
