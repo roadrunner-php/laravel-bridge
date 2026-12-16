@@ -1,0 +1,58 @@
+---
+
+name: Acceptance tests
+
+on:  # yamllint disable-line rule:truthy
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  acceptance:
+    name: Acceptance (PHP ${{ matrix.php-version }}, ${{ matrix.dependencies }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version:
+          - '8.2'
+          - '8.5'
+        dependencies:
+          - highest
+        include:
+          # Laravel 12 on a PHP version that validates #[\Override].
+          - php-version: '8.5'
+            dependencies: lowest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: curl, sockets
+          coverage: none
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@v4
+        with:
+          dependency-versions: ${{ matrix.dependencies }}
+
+      - name: Download RoadRunner
+        run: composer get:rr
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Run acceptance tests
+        run: composer test:accept

@@ -29,7 +29,7 @@
         }
     ],
     "support": {
-        "docs": "https://docs.roadrunner.dev/docs/integrations/laravel",
+        "docs": "https://github.com/roadrunner-php/laravel-bridge#readme",
         "issues": "https://github.com/roadrunner-php/laravel-bridge/issues",
         "source": "https://github.com/roadrunner-php/laravel-bridge",
         "chat": "https://discord.gg/spiralphp"
@@ -93,6 +93,7 @@
         "phpstan": "@php vendor-bin/phpstan/vendor/phpstan/phpstan/phpstan analyze --configuration=vendor-bin/phpstan/phpstan.neon.dist --autoload-file=vendor/autoload.php --no-progress --ansi",
         "test": "testo",
         "test:unit": "testo --suite=Unit",
+        "test:accept": "testo --config=testo.acceptance.php",
         "test:feat": "testo --suite=Feature"
     },
     "config": {
