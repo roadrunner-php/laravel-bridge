@@ -10,15 +10,9 @@
         "temporal",
         "grpc",
         "queue",
-        "cache",
-        "http"
+        "cache"
     ],
-    "funding": [
-        {
-            "type": "github",
-            "url": "https://github.com/sponsors/roadrunner-server"
-        }
-    ],
+    "homepage": "https://roadrunner.dev/",
     "license": "MIT",
     "authors": [
         {
@@ -34,7 +28,18 @@
             "homepage": "https://github.com/tarampampam"
         }
     ],
-    "homepage": "https://roadrunner.dev/",
+    "support": {
+        "docs": "https://docs.roadrunner.dev/docs/integrations/laravel",
+        "issues": "https://github.com/roadrunner-php/laravel-bridge/issues",
+        "source": "https://github.com/roadrunner-php/laravel-bridge",
+        "chat": "https://discord.gg/spiralphp"
+    },
+    "funding": [
+        {
+            "type": "github",
+            "url": "https://github.com/sponsors/roadrunner-server"
+        }
+    ],
     "require": {
         "php": "^8.2",
         "internal/dload": "^1.1",
@@ -103,11 +108,5 @@
                 "Spiral\\RoadRunnerLaravel\\Logging\\LoggerServiceProvider"
             ]
         }
-    },
-    "support": {
-        "docs": "https://docs.roadrunner.dev/docs/integrations/laravel",
-        "issues": "https://github.com/roadrunner-php/laravel-bridge/issues",
-        "source": "https://github.com/roadrunner-php/laravel-bridge",
-        "chat": "https://discord.gg/V6EK4he"
     }
 }
