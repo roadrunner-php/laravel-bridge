@@ -309,6 +309,14 @@ final class QueueWorkerTest
         Assert::same($job->releases, [60]);
     }
 
+    public function test_empty_backoff_releases_the_job_without_a_delay(): void
+    {
+        $job = self::throwingJob(new \RuntimeException('boom'));
+        $this->processExpectingException($job, new WorkerOptions(backoff: [], maxTries: 0));
+
+        Assert::same($job->releases, [0]);
+    }
+
     public function test_backoff_falls_back_to_the_last_delay_and_the_worker_option(): void
     {
         $job = self::throwingJob(new \RuntimeException('boom'), attempts: 5, payload: ['backoff' => '5,15']);
