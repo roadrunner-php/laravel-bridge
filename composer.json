@@ -60,7 +60,7 @@
         "bamarni/composer-bin-plugin": "^1.8",
         "rector/rector": "^2.0",
         "guzzlehttp/guzzle": "^7.0",
-        "mockery/mockery": "^1.6",
+        "mockery/mockery": "^1.6.10",
         "phpstan/phpstan": "^2.1",
         "testo/testo": "^0.10.55",
         "testo/bridge-mockery": "^0.1.2",
