@@ -65,7 +65,7 @@ final class QueueWorkerTest
         Assert::instanceOf($this->events[1], JobProcessed::class);
     }
 
-    public function test_failing_job_is_reported_released_and_rethrown(): void
+    public function test_failing_job_is_released_and_rethrown_for_the_loop_to_report(): void
     {
         $exception = new \RuntimeException('boom');
         $job = self::throwingJob($exception, payload: ['backoff' => '5,15']);
@@ -73,7 +73,7 @@ final class QueueWorkerTest
         $thrown = $this->processExpectingException($job, new WorkerOptions(maxTries: 0));
 
         Assert::same($thrown, $exception);
-        Assert::same($this->reported, [$exception]);
+        Assert::same($this->reported, []);
         Assert::same($job->releases, [5]);
         Assert::same($job->failures, []);
         Assert::count($this->events, 2);
