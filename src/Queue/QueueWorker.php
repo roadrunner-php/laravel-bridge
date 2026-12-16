@@ -94,8 +94,6 @@ final class QueueWorker implements WorkerInterface
 
             $this->raiseAfterJobEvent($job);
         } catch (\Throwable $e) {
-            report($e);
-
             $this->handleJobException($job, $options, $e);
         }
     }
@@ -271,6 +269,6 @@ final class QueueWorker implements WorkerInterface
 
         $backoff = \is_array($backoff) ? \array_values($backoff) : \explode(',', (string) $backoff);
 
-        return (int) ($backoff[$job->attempts()] ?? $backoff[\array_key_last($backoff)] ?? 0);
+        return (int) ($backoff[$job->attempts() - 1] ?? $backoff[\array_key_last($backoff)] ?? 0);
     }
 }

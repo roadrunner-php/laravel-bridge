@@ -23,6 +23,28 @@ final class RoadRunnerLockTest
         Assert::true($lock->acquire());
     }
 
+    /**
+     * Zero seconds is the default of `Cache::lock()` and means a lock without expiry in every Laravel store.
+     */
+    public function test_acquire_without_seconds_stores_the_owner_without_ttl(): void
+    {
+        $ttl = 'not stored';
+        $storage = \Mockery::mock(StorageInterface::class);
+        $storage->shouldReceive('has')->andReturn(false);
+        $storage->shouldReceive('set')->once()->andReturnUsing(
+            static function (string $key, mixed $value, null|int|\DateInterval $seconds = null) use (&$ttl): bool {
+                $ttl = $seconds;
+
+                return true;
+            },
+        );
+
+        $lock = new RoadRunnerLock($storage, 'lock', 0, 'me');
+
+        Assert::true($lock->acquire());
+        Assert::null($ttl);
+    }
+
     public function test_acquire_fails_when_the_lock_is_taken(): void
     {
         $storage = \Mockery::mock(StorageInterface::class);

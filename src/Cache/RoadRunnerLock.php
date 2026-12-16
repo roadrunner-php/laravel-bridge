@@ -33,7 +33,8 @@ final class RoadRunnerLock extends Lock
         return $this->storage->set(
             $this->name,
             $this->owner,
-            $this->seconds,
+            // Laravel takes zero seconds as "no expiry", the storage as "expires now".
+            $this->seconds > 0 ? $this->seconds : null,
         );
     }
 

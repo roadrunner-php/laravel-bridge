@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace Spiral\RoadRunnerLaravel\Tests\Unit\Octane;
 
 use Illuminate\Container\Container;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Http\Request;
-use Illuminate\Queue\Queue;
-use Illuminate\Support\Facades\Facade;
 use Laravel\Octane\ApplicationFactory;
 use Laravel\Octane\Events\OperationReleased;
 use Laravel\Octane\RequestContext;
 use Spiral\RoadRunnerLaravel\OctaneWorker;
+use Spiral\RoadRunnerLaravel\Tests\Unit\Fixture\FrameworkState;
 use Spiral\RoadRunnerLaravel\Tests\Unit\Octane\Fixture\RecordingClient;
 use Testo\Assert;
 use Testo\Core\Exception\SkipTest;
@@ -28,14 +25,7 @@ use Testo\Test;
 final class OctaneWorkerTest
 {
     private RecordingClient $client;
-    private ?Container $previousContainer = null;
-    private mixed $previousFacadeApplication = null;
-    private mixed $previousErrorHandler = null;
-    private mixed $previousExceptionHandler = null;
-    private int $previousErrorReporting = 0;
-    private string|false $previousDisplayErrors = false;
-    private string $previousTimezone = "UTC";
-    private string $previousEncoding = "UTF-8";
+    private FrameworkState $state;
 
     /**
      * Where the fixture application lives: Laravel writes its package manifest under the base path.
@@ -93,72 +83,14 @@ final class OctaneWorkerTest
     #[BeforeTest]
     public function setUp(): void
     {
-        $this->previousContainer = Container::getInstance();
-        $this->previousFacadeApplication = Facade::getFacadeApplication();
-        $this->previousErrorHandler = self::currentErrorHandler();
-        $this->previousExceptionHandler = self::currentExceptionHandler();
-        $this->previousErrorReporting = \error_reporting();
-        $this->previousDisplayErrors = \ini_get('display_errors');
-        $this->previousTimezone = \date_default_timezone_get();
-        $this->previousEncoding = \mb_internal_encoding();
+        $this->state = FrameworkState::capture();
     }
 
     #[AfterTest]
     public function tearDown(): void
     {
-        Container::setInstance($this->previousContainer);
-        Facade::clearResolvedInstances();
-        Facade::setFacadeApplication($this->previousFacadeApplication);
-        Queue::createPayloadUsing(null);
-        Model::unsetEventDispatcher();
-        Model::unsetConnectionResolver();
-
-        // HandleExceptions::flushState() would pop every handler, including the test runner's own.
-        for ($i = 0; $i < 10 && self::currentErrorHandler() !== $this->previousErrorHandler; ++$i) {
-            \restore_error_handler();
-        }
-        for ($i = 0; $i < 10 && self::currentExceptionHandler() !== $this->previousExceptionHandler; ++$i) {
-            \restore_exception_handler();
-        }
-        \Closure::bind(static function (): void {
-            static::$app = null;
-            static::$reservedMemory = null;
-        }, null, HandleExceptions::class)();
-        \error_reporting($this->previousErrorReporting);
-        $this->previousDisplayErrors === false or \ini_set('display_errors', $this->previousDisplayErrors);
-        \date_default_timezone_set($this->previousTimezone);
-        \mb_internal_encoding($this->previousEncoding);
-
-        \is_dir(self::basePath()) and self::removeDirectory(self::basePath());
-    }
-
-    private static function currentErrorHandler(): mixed
-    {
-        $handler = \set_error_handler(null);
-        \restore_error_handler();
-
-        return $handler;
-    }
-
-    private static function currentExceptionHandler(): mixed
-    {
-        $handler = \set_exception_handler(null);
-        \restore_exception_handler();
-
-        return $handler;
-    }
-
-    private static function removeDirectory(string $path): void
-    {
-        $items = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST,
-        );
-        foreach ($items as $item) {
-            \assert($item instanceof \SplFileInfo);
-            $item->isDir() ? \rmdir($item->getPathname()) : \unlink($item->getPathname());
-        }
-        \rmdir($path);
+        $this->state->restore();
+        FrameworkState::removeDirectory(self::basePath());
     }
 
     private function worker(): OctaneWorker
