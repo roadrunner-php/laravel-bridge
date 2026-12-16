@@ -1,0 +1,46 @@
+version: '3'
+
+rpc:
+  listen: tcp://${ACCEPTANCE_RPC}
+
+server:
+  command:
+    - ${ACCEPTANCE_PHP}
+    - ${ACCEPTANCE_WORKER}
+    - start
+    - --laravel-path=${ACCEPTANCE_APP}
+
+logs:
+  level: info
+
+status:
+  address: ${ACCEPTANCE_STATUS}
+
+# One worker per pool: the tests check what a worker keeps between operations.
+http:
+  address: ${ACCEPTANCE_HTTP}
+  pool:
+    num_workers: 1
+
+jobs:
+  pool:
+    num_workers: 1
+  consume: [default]
+  pipelines:
+    default:
+      driver: memory
+      config:
+        priority: 10
+        prefetch: 10
+
+kv:
+  cache:
+    driver: memory
+    config: {}
+
+grpc:
+  listen: tcp://${ACCEPTANCE_GRPC}
+  proto:
+    - echo.proto
+  pool:
+    num_workers: 1

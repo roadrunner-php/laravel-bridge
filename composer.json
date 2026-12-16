@@ -94,6 +94,7 @@
         "phpstan": "phpstan analyze -c ./phpstan.neon.dist --no-progress --ansi",
         "test": "testo",
         "test:unit": "testo --suite=Unit",
+        "test:accept": "testo --config=testo.acceptance.php",
         "test:feat": "testo --suite=Feature"
     },
     "config": {
