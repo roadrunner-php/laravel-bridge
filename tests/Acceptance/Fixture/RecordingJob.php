@@ -12,8 +12,9 @@ class RecordingJob implements ShouldQueue
     use Queueable;
 
     public function __construct(
-        // Not private: SerializesModels does not see private properties of a parent class.
-        protected readonly string $id,
+        // SerializesModels restores it from the scope of the child class, which neither a private
+        // nor, before PHP 8.4, a readonly property allows.
+        protected string $id,
     ) {}
 
     public function handle(): void
