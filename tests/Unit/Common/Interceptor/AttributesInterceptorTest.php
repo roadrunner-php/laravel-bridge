@@ -57,6 +57,16 @@ final class AttributesInterceptorTest
         Assert::same(RecordingInterceptor::$log, []);
     }
 
+    public function test_function_interceptors_are_applied(): void
+    {
+        $target = Target::fromClosure(#[RecordingInterceptor('function')] static fn(): string => 'unused');
+
+        $result = (new AttributesInterceptor())->intercept(new CallContext($target), self::handler('handled'));
+
+        Assert::same($result, 'handled');
+        Assert::same(RecordingInterceptor::$log, ['function']);
+    }
+
     public function test_target_without_reflection_goes_straight_to_the_handler(): void
     {
         $result = (new AttributesInterceptor())->intercept(

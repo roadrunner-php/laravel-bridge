@@ -7,6 +7,7 @@ namespace Spiral\RoadRunnerLaravel\Tests\Unit\Cache;
 use Spiral\RoadRunner\KeyValue\StorageInterface;
 use Spiral\RoadRunnerLaravel\Cache\RoadRunnerLock;
 use Testo\Assert;
+use Testo\Skip;
 use Testo\Test;
 
 #[Test]
@@ -21,6 +22,29 @@ final class RoadRunnerLockTest
         $lock = new RoadRunnerLock($storage, 'lock', 15, 'me');
 
         Assert::true($lock->acquire());
+    }
+
+    /**
+     * Zero seconds is the default of `Cache::lock()` and means a lock without expiry in every Laravel store.
+     */
+    #[Skip('Bug: RoadRunnerLock::acquire() passes zero seconds as the TTL, and the storage turns it into "expires now"')]
+    public function test_acquire_without_seconds_stores_the_owner_without_ttl(): void
+    {
+        $ttl = 'not stored';
+        $storage = \Mockery::mock(StorageInterface::class);
+        $storage->shouldReceive('has')->andReturn(false);
+        $storage->shouldReceive('set')->once()->andReturnUsing(
+            static function (string $key, mixed $value, null|int|\DateInterval $seconds = null) use (&$ttl): bool {
+                $ttl = $seconds;
+
+                return true;
+            },
+        );
+
+        $lock = new RoadRunnerLock($storage, 'lock', 0, 'me');
+
+        Assert::true($lock->acquire());
+        Assert::null($ttl);
     }
 
     public function test_acquire_fails_when_the_lock_is_taken(): void
