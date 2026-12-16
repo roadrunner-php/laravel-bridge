@@ -23,6 +23,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          # A pull request is diffed against its base commit, which a shallow clone does not have.
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup PHP
@@ -40,13 +42,16 @@ jobs:
 
       # The Infection phar is unusable with Testo: its bundled adapter calls the
       # unscoped \Infection\StreamWrapper\IncludeInterceptor. Infection requires
-      # PHP 8.3+, so it is installed here instead of in require-dev.
+      # PHP 8.3+, so it lives in vendor-bin/infection and not in the root require-dev.
       - name: Install Infection
-        run: |
-          composer config allow-plugins.infection/extension-installer true
-          composer require --dev --no-interaction --no-progress -W infection/infection testo/bridge-infection
+        run: composer bin infection install --no-interaction --no-progress
 
-      - name: Run Infection
-        run: vendor/bin/infection --threads=max --logger-github --show-mutations=0 --min-msi=85 --min-covered-msi=85
+      - name: Run Infection on the changed lines
+        if: github.event_name == 'pull_request'
+        run: composer infect:ci-diff
+
+      - name: Run Infection on the whole codebase
+        if: github.event_name == 'push'
+        run: composer infect:ci
         env:
-          STRYKER_DASHBOARD_API_KEY: ${{ github.event_name == 'push' && secrets.STRYKER_DASHBOARD_API_KEY || '' }}
+          STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
