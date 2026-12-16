@@ -72,6 +72,9 @@ final class RoadRunnerStore extends TaggableStore implements LockProvider
         );
     }
 
+    /**
+     * @return int
+     */
     #[\Override]
     public function increment($key, $value = 1)
     {
@@ -90,6 +93,9 @@ final class RoadRunnerStore extends TaggableStore implements LockProvider
         return $newValue;
     }
 
+    /**
+     * @return int
+     */
     #[\Override]
     public function decrement($key, $value = 1)
     {

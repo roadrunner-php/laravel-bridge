@@ -1,0 +1,56 @@
+parameters:
+  level: 'max'
+  paths:
+    - ../../bin/rr-worker
+    - ../../config
+    - ../../src
+  reportUnmatchedIgnoredErrors: true
+  ignoreErrors:
+    # Queue::createPayload() documents a non-null queue, but SyncQueue passes null to it as well. The name goes to
+    # the createPayloadUsing() callbacks, so replacing null with the default queue would change what they receive.
+    - identifier: argument.type
+      message: '#^Parameter \#2 \$queue of method Illuminate\\Queue\\Queue::createPayload\(\) expects string, string\|null given\.$#'
+      path: ../../src/Queue/RoadRunnerQueue.php
+      count: 2
+
+    # later() accepts any integer delay, and a negative one is sent to RoadRunner as it is. Clamping it to zero
+    # would change the delivered task.
+    - identifier: argument.type
+      message: '#^Parameter \#1 \$seconds of method .+::withDelay\(\) expects int<0, max>, int given\.$#'
+      path: ../../src/Queue/RoadRunnerQueue.php
+      count: 1
+
+    # The list comes from the user's config unchecked: an unknown class is reported by ReflectionClass in
+    # DeclarationRegistry, and the getter must not autoload the classes to prove the type.
+    - identifier: return.type
+      message: '#^Method .+\\TemporalConfig::getDeclarations\(\) should return array<class-string> but returns array<mixed, mixed>\.$#'
+      path: ../../src/Temporal/Config/TemporalConfig.php
+      count: 1
+
+    # WorkerOptions::$maxTries is documented as int, but the property has no native type and accepts null.
+    - identifier: nullCoalesce.property
+      message: '#^Property Illuminate\\Queue\\WorkerOptions\:\:\$maxTries \(int\) on left side of \?\? is not nullable\.$#'
+      path: ../../src/Queue/QueueWorker.php
+      count: 2
+
+    # The Store contract declares the step of increment() and decrement() as mixed, and a stored value is mixed by
+    # nature. Laravel's own stores do the same arithmetic; a cast of the step would accept values that fail now.
+    - identifier: binaryOp.invalid
+      message: '#^Binary operation "\+" between int and mixed results in an error\.$#'
+      path: ../../src/Cache/RoadRunnerStore.php
+      count: 1
+    - identifier: binaryOp.invalid
+      message: '#^Binary operation "\*" between mixed and -1 results in an error\.$#'
+      path: ../../src/Cache/RoadRunnerStore.php
+      count: 1
+    - identifier: cast.int
+      message: '#^Cannot cast mixed to int\.$#'
+      path: ../../src/Cache/RoadRunnerStore.php
+      count: 1
+
+    # The Store contract allows an empty key, and the prefix may be empty too. The key goes to the storage
+    # unchanged, as in the other methods of the store.
+    - identifier: argument.type
+      message: '#^Parameter \#1 \$key of method .+::getTtl\(\) expects non-empty-string, string given\.$#'
+      path: ../../src/Cache/RoadRunnerStore.php
+      count: 1
