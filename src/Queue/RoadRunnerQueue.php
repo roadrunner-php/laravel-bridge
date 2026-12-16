@@ -125,16 +125,20 @@ final class RoadRunnerQueue extends Queue implements QueueContract
      * call. Plain timestamp arithmetic is what Laravel's `secondsUntil()`
      * does and avoids the round-trip entirely.
      *
+     * A delay in the past, given as a date or as negative seconds, means "run now", as in Laravel.
+     *
      * @param \DateTimeInterface|\DateInterval|int $delay
+     *
+     * @return int<0, max>
      */
     #[\Override]
     protected function availableAt($delay = 0): int
     {
         $delay = $this->parseDateInterval($delay);
 
-        return $delay instanceof \DateTimeInterface
-            ? max(0, $delay->getTimestamp() - $this->currentTime())
-            : (int) $delay;
+        return \max(0, $delay instanceof \DateTimeInterface
+            ? $delay->getTimestamp() - $this->currentTime()
+            : $delay);
     }
 
     /**
