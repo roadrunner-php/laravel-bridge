@@ -52,6 +52,8 @@ final class WorkerApplication
                 // Octane warms the encrypter on boot, which needs a key.
                 $app->make('config')->set('app.key', 'base64:' . \base64_encode(\str_repeat('k', 32)));
                 $app->make('config')->set('cache.default', 'array');
+                // Laravel 12 fails to load its default database session handler on PHP 8.6.
+                $app->make('config')->set('session.driver', 'array');
 
                 self::$exceptions === null or $app->instance(ExceptionHandler::class, self::$exceptions);
                 self::$configure === null or (self::$configure)($app);

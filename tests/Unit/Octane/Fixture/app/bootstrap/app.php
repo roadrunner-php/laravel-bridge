@@ -20,5 +20,7 @@ return Application::configure($basePath)
     // Octane warms the encrypter on boot, which needs a key.
     ->booting(static function (Application $app): void {
         $app->make('config')->set('app.key', 'base64:' . \base64_encode(\str_repeat('k', 32)));
+        // Laravel 12 fails to load its default database session handler on PHP 8.6.
+        $app->make('config')->set('session.driver', 'array');
     })
     ->create();
