@@ -13,13 +13,6 @@ parameters:
       path: ../../src/Queue/RoadRunnerQueue.php
       count: 2
 
-    # later() accepts any integer delay, and a negative one is sent to RoadRunner as it is. Clamping it to zero
-    # would change the delivered task.
-    - identifier: argument.type
-      message: '#^Parameter \#1 \$seconds of method .+::withDelay\(\) expects int<0, max>, int given\.$#'
-      path: ../../src/Queue/RoadRunnerQueue.php
-      count: 1
-
     # The list comes from the user's config unchecked: an unknown class is reported by ReflectionClass in
     # DeclarationRegistry, and the getter must not autoload the classes to prove the type.
     - identifier: return.type

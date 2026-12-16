@@ -337,6 +337,24 @@ final class RoadRunnerQueueTest
         Assert::same($method->invoke($queue, 60), 60);
     }
 
+    public function test_later_with_negative_seconds_sends_the_job_without_a_delay(): void
+    {
+        $captured = null;
+        $rpc = $this->buildRpcMock('q', static function (JobProto $job) use (&$captured): void {
+            $captured = $job;
+        });
+
+        $container = new Container();
+        $container->instance('db.transactions', new DatabaseTransactionsManager());
+
+        $queue = new RoadRunnerQueue(new Jobs($rpc), $rpc, 'q');
+        $queue->setContainer($container);
+        $queue->later(-5, new \stdClass());
+
+        Assert::instanceOf($captured, JobProto::class);
+        Assert::same($captured->getOptions()->getDelay(), 0);
+    }
+
     public function test_later_raw_parameter_type_admits_string(): void
     {
         // Regression guard for the original TypeError: ensure the typehint
