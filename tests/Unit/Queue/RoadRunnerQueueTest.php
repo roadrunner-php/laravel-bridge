@@ -411,6 +411,30 @@ final class RoadRunnerQueueTest
         Assert::same($captured->getOptions()->getDelay(), 3);
     }
 
+    public function test_push_uses_options_of_a_job_given_by_its_class_name(): void
+    {
+        $captured = null;
+        $rpc = $this->buildRpcMock('q', static function (JobProto $job) use (&$captured): void {
+            $captured = $job;
+        });
+
+        $previousContainer = Container::getInstance();
+        $container = new Container();
+        Container::setInstance($container);
+
+        try {
+            $queue = new RoadRunnerQueue(new Jobs($rpc), $rpc, 'q', ['priority' => 5]);
+            $queue->setContainer($container);
+            $queue->push(PrioritizedJob::class);
+        } finally {
+            Container::setInstance($previousContainer);
+        }
+
+        Assert::instanceOf($captured, JobProto::class);
+        Assert::same($captured->getOptions()->getPriority(), 42);
+        Assert::same($captured->getOptions()->getDelay(), 3);
+    }
+
     public function test_push_raw_connects_to_the_given_queue_instead_of_the_default(): void
     {
         $captured = null;
