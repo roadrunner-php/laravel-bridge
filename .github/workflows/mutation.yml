@@ -51,7 +51,4 @@ jobs:
         run: composer infect:ci-diff
 
       - name: Run Infection on the whole codebase
-        if: github.event_name == 'push'
         run: composer infect:ci
-        env:
-          STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
