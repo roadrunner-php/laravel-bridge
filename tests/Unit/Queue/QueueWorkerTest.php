@@ -288,7 +288,7 @@ final class QueueWorkerTest
         Assert::same($first->releases, [0]);
         Assert::same($this->cache->get('job-exceptions:job-uuid'), 1);
 
-        $second = self::throwingJob($exception, attempts: 1, payload: $payload);
+        $second = self::throwingJob($exception, attempts: 2, payload: $payload);
         $this->processExpectingException($second, new WorkerOptions(maxTries: 0), $worker);
 
         Assert::same($second->failures, [$exception]);
@@ -298,7 +298,7 @@ final class QueueWorkerTest
 
     public function test_array_backoff_releases_the_job_with_the_delay_for_its_attempt(): void
     {
-        $job = self::throwingJob(new \RuntimeException('boom'), attempts: 1);
+        $job = self::throwingJob(new \RuntimeException('boom'), attempts: 2);
         $this->processExpectingException($job, new WorkerOptions(backoff: [10, 30, 60], maxTries: 0));
 
         Assert::same($job->releases, [30]);
@@ -351,7 +351,7 @@ final class QueueWorkerTest
     /**
      * @param array<string, mixed> $payload
      */
-    private static function throwingJob(\Throwable $exception, int $attempts = 0, array $payload = []): FakeJob
+    private static function throwingJob(\Throwable $exception, int $attempts = 1, array $payload = []): FakeJob
     {
         return new FakeJob($payload, $attempts, static function () use ($exception): void {
             throw $exception;

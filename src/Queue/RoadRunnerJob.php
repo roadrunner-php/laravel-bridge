@@ -44,10 +44,14 @@ class RoadRunnerJob extends Job implements JobContract
         return $this->payload;
     }
 
+    /**
+     * The number of the current attempt, starting from one.
+     */
     #[\Override]
     public function attempts(): int
     {
-        return (int) $this->task->getHeaderLine('attempts');
+        // The header counts the finished attempts and is absent on the first delivery.
+        return (int) $this->task->getHeaderLine('attempts') + 1;
     }
 
     #[\Override]
@@ -61,11 +65,9 @@ class RoadRunnerJob extends Job implements JobContract
     #[\Override]
     public function release($delay = 0): void
     {
-        $attempts = $this->attempts();
-
         $this->task
             ->withDelay(\max(0, $this->secondsUntil($delay)))
-            ->withHeader('attempts', (string) ++$attempts)
+            ->withHeader('attempts', (string) $this->attempts())
             ->requeue('release');
 
         parent::release($delay);
@@ -74,10 +76,8 @@ class RoadRunnerJob extends Job implements JobContract
     #[\Override]
     protected function failed($e): void
     {
-        $attempts = $this->attempts();
-
         $this->task
-            ->withHeader('attempts', (string) ++$attempts)
+            ->withHeader('attempts', (string) $this->attempts())
             ->fail($e?->getMessage() ?? 'Job was marked as failed manually.');
 
         parent::failed($e);

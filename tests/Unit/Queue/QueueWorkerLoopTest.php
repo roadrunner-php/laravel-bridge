@@ -84,10 +84,6 @@ final class QueueWorkerLoopTest
         Assert::true(($this->exceptions->reported[0] ?? null) === $failure);
     }
 
-    /**
-     * RoadRunner jobs count the attempts from zero, so the delays are indexed by `attempts()` and not by
-     * `attempts() - 1` as in Laravel.
-     */
     public function test_backoff_delays_are_used_from_the_first_one(): void
     {
         $this->pushTask('first delivery', ['maxTries' => 5, 'backoff' => '5,15']);
@@ -99,15 +95,26 @@ final class QueueWorkerLoopTest
         Assert::same(\array_column(\array_column($this->replies(), 'data'), 'delay_seconds'), [5, 15]);
     }
 
-    #[Skip('Bug: RoadRunnerJob::attempts() is zero on the first run, so a job gets one more try than $tries allows')]
     public function test_job_with_a_single_try_is_not_requeued(): void
     {
         $this->pushTask('only try', ['maxTries' => 1]);
+        $this->pushTask('worker default');
         $this->relay->stop();
 
         $this->runWorker(static fn() => throw new \RuntimeException('boom'));
 
-        Assert::same(\array_column($this->replies(), 'type'), [Type::ERROR]);
+        Assert::same(\array_column($this->replies(), 'type'), [Type::ERROR, Type::ERROR]);
+    }
+
+    public function test_job_is_failed_on_its_last_try(): void
+    {
+        $this->pushTask('first try', ['maxTries' => 2]);
+        $this->pushTask('second try', ['maxTries' => 2], attempts: 1);
+        $this->relay->stop();
+
+        $this->runWorker(static fn() => throw new \RuntimeException('boom'));
+
+        Assert::same(\array_column($this->replies(), 'type'), [Type::REQUEUE, Type::ERROR]);
     }
 
     #[Skip('Bug: both QueueWorker::process() and runJob() report the job exception')]
