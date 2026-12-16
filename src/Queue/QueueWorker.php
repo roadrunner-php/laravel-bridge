@@ -244,8 +244,7 @@ final class QueueWorker implements WorkerInterface
      */
     protected function markJobAsFailedIfWillExceedMaxExceptions(RoadRunnerJob $job, \Throwable $e): void
     {
-        if (!$this->cache || \is_null($uuid = $job->uuid()) ||
-            \is_null($maxExceptions = $job->maxExceptions())) {
+        if (\is_null($uuid = $job->uuid()) || \is_null($maxExceptions = $job->maxExceptions())) {
             return;
         }
 

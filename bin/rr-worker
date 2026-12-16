@@ -72,10 +72,7 @@ $app = new ApplicationAlias(
     InstalledVersions::getPrettyVersion('roadrunner-php/laravel-bridge') ?? 'unknown',
 );
 
-$command = new StartCommand($basePath);
-
-\method_exists($app, 'addCommand')
-    ? $app->addCommand($command)
-    : $app->add($command);
+// The singular method is add() before symfony/console 7.4 and addCommand() since 8.0; the plural one is in all of them.
+$app->addCommands([new StartCommand($basePath)]);
 
 $app->run();

@@ -54,6 +54,7 @@ final class ServiceProvider extends \Illuminate\Support\ServiceProvider
              * @param  class-string  $class
              * @param  array<int, mixed>  $parameters
              */
+            #[\Override]
             public function make(string $class, array $parameters = []): object
             {
                 return $this->container->make($class, $parameters);

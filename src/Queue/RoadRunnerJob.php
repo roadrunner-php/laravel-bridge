@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Spiral\RoadRunnerLaravel\Queue;
 
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Queue\Job as JobContract;
 use Illuminate\Queue\Jobs\Job;
@@ -14,6 +15,10 @@ class RoadRunnerJob extends Job implements JobContract
     /** @var array<mixed> */
     private readonly array $payload;
 
+    /**
+     * @param Application&Container $container The base job reads the container as an array, which the contract alone
+     *        does not offer.
+     */
     public function __construct(
         Application $container,
         private readonly ReceivedTaskInterface $task,
