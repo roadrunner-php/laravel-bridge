@@ -88,25 +88,21 @@ final class RoadRunnerQueue extends Queue implements QueueContract
         return (int) $stats->getActive() + (int) $stats->getDelayed() + (int) $stats->getReserved();
     }
 
-    #[\Override]
     public function pendingSize($queue = null): int
     {
         return (int) $this->getStats($queue)->getActive();
     }
 
-    #[\Override]
     public function delayedSize($queue = null): int
     {
         return (int) $this->getStats($queue)->getDelayed();
     }
 
-    #[\Override]
     public function reservedSize($queue = null): int
     {
         return (int) $this->getStats($queue)->getReserved();
     }
 
-    #[\Override]
     public function creationTimeOfOldestPendingJob($queue = null): ?int
     {
         return null;

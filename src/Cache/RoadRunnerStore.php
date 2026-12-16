@@ -102,7 +102,6 @@ final class RoadRunnerStore extends TaggableStore implements LockProvider
         return $this->storage->set($this->prefix . $key, $value, null);
     }
 
-    #[\Override]
     public function touch($key, $seconds): bool
     {
         $value = $this->get($key);
