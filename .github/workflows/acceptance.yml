@@ -41,7 +41,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: curl, sockets
+          extensions: curl, grpc, sockets
           coverage: none
 
       - name: Install Composer dependencies
@@ -49,8 +49,10 @@ jobs:
         with:
           dependency-versions: ${{ matrix.dependencies }}
 
-      - name: Download RoadRunner
-        run: composer get:rr
+      - name: Download RoadRunner and Temporal
+        run: |
+          composer get:rr
+          composer get:temporal
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

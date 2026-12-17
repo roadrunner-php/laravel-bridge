@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Spiral\RoadRunnerLaravel\Tests\Acceptance\Server;
+use Spiral\RoadRunnerLaravel\Tests\Acceptance\Daemon;
 use Testo\Application\Config\ApplicationConfig;
 use Testo\Application\Config\SuiteConfig;
 
@@ -10,10 +10,12 @@ use Testo\Application\Config\SuiteConfig;
 \ini_set('memory_limit', '-1');
 
 // The terminal report of Testo leaves out the reason of a skipped test.
-Server::binary() === null and \fwrite(\STDERR, Server::BINARY_MISSING . \PHP_EOL);
+foreach (['rr', 'temporal'] as $binary) {
+    Daemon::binary($binary) === null and \fwrite(\STDERR, Daemon::missingBinary($binary) . \PHP_EOL);
+}
 
 // Not a suite of testo.php: CI and Infection run that file without a suite filter,
-// and this suite needs the RoadRunner binary.
+// and this suite needs the RoadRunner and Temporal binaries.
 return new ApplicationConfig(
     suites: [
         new SuiteConfig(

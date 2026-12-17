@@ -7,7 +7,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Spiral\RoadRunnerLaravel\Tests\Acceptance\Fixture\FailingJob;
+use Spiral\RoadRunnerLaravel\Tests\Acceptance\Fixture\GreetingWorkflow;
 use Spiral\RoadRunnerLaravel\Tests\Acceptance\Fixture\RecordingJob;
+use Temporal\Client\WorkflowClientInterface;
+use Temporal\Client\WorkflowOptions;
 
 Route::post('/echo/{name}', static fn(Request $request, string $name): JsonResponse => \response()->json([
     'name' => $name,
@@ -40,6 +43,14 @@ Route::post('/jobs/{type}/{id}', static function (string $type, string $id): arr
 
     return ['dispatched' => $id];
 });
+
+Route::post('/greetings/{name}', static fn(WorkflowClientInterface $client, string $name): array => $client
+    ->newWorkflowStub(
+        GreetingWorkflow::class,
+        // Shorter than the HTTP timeout of the tests, so a stuck workflow is reported as such.
+        WorkflowOptions::new()->withTaskQueue(GreetingWorkflow::TASK_QUEUE)->withWorkflowExecutionTimeout(8),
+    )
+    ->greet($name));
 
 Route::get('/cache/{key}', static fn(string $key): array => ['value' => Cache::store('roadrunner')->get($key)]);
 
