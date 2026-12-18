@@ -31,6 +31,13 @@ The format is based on [Keep a Changelog][keepachangelog] and this project adher
 
 [#147]:https://github.com/roadrunner-php/laravel-bridge/issues/147
 
+## [6.10.0](https://github.com/roadrunner-php/laravel-bridge/compare/6.9.1...6.10.0) (2026-12-18)
+
+
+### Features
+
+* **temporal:** accept arrays in temporal.clients ([#232](https://github.com/roadrunner-php/laravel-bridge/issues/232)) ([c17434d](https://github.com/roadrunner-php/laravel-bridge/commit/c17434d421fd0bde3f222af97cf06640d3d37d61)), refs [#231](https://github.com/roadrunner-php/laravel-bridge/issues/231)
+
 ## [6.9.1](https://github.com/roadrunner-php/laravel-bridge/compare/6.9.0...6.9.1) (2026-12-16)
 
 
