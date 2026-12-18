@@ -443,8 +443,15 @@ Then, configure your workflows and activities in `config/roadrunner.php`:
 return [
     // ... other configuration
     'temporal' => [
-        'address' => env('TEMPORAL_ADDRESS', '127.0.0.1:7233'),
-        'temporalNamespace' => 'default',
+        'client' => 'default', // The client from the list below to use
+        'clients' => [
+            'default' => [
+                'address' => env('TEMPORAL_ADDRESS', '127.0.0.1:7233'),
+                'namespace' => env('TEMPORAL_NAMESPACE', 'default'),
+                // 'tls' => [ ... ] // Optional TLS configuration
+                // 'authToken' => env('TEMPORAL_API_KEY'), // Optional API key, turns TLS on
+            ],
+        ],
         'declarations' => [
             \App\Temporal\Workflows\MyWorkflow::class,
             \App\Temporal\Activities\MyActivity::class,
@@ -452,6 +459,13 @@ return [
     ],
 ];
 ```
+
+The `tls` array accepts `rootCerts`, `privateKey`, `certChain` and `serverName`. An empty array turns TLS on with the default certificates.
+
+> [!NOTE]
+> A client can also be a `Spiral\RoadRunnerLaravel\Temporal\Config\ClientConfig` object, which gives access to all client options of the Temporal SDK. Such a configuration cannot be cached with `php artisan config:cache`.
+
+The `address` and `temporalNamespace` options on the top level of `temporal` are deprecated. They still work, but move them to `clients`.
 
 Download Temporal binary for development:
 

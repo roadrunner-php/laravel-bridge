@@ -1,0 +1,29 @@
+version: '3'
+
+rpc:
+  listen: tcp://${ACCEPTANCE_RPC}
+
+server:
+  command:
+    - ${ACCEPTANCE_PHP}
+    - ${ACCEPTANCE_WORKER}
+    - start
+    - --laravel-path=${ACCEPTANCE_APP}
+
+logs:
+  level: info
+
+status:
+  address: ${ACCEPTANCE_STATUS}
+
+http:
+  address: ${ACCEPTANCE_HTTP}
+  pool:
+    num_workers: 1
+
+# One activity worker: the tests check what it keeps between activities.
+temporal:
+  address: ${ACCEPTANCE_TEMPORAL}
+  namespace: ${ACCEPTANCE_TEMPORAL_NAMESPACE}
+  activities:
+    num_workers: 1
