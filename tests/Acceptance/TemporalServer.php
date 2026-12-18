@@ -59,7 +59,10 @@ final class TemporalServer
             (string) Daemon::binary('temporal'), 'operator', 'namespace', 'describe',
             '--namespace', self::NAMESPACE,
             '--address', $this->address,
-        ]);
+            // A profile of the developer could turn TLS on, which the dev server does not speak.
+            '--disable-config-file',
+            '--disable-config-env',
+        ], env: Daemon::environment());
 
         return $describe->run() === 0;
     }

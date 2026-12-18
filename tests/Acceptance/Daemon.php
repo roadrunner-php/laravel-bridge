@@ -53,15 +53,25 @@ final class Daemon
     {
         $binary = self::binary($name) ?? throw self::unavailable(self::missingBinary($name));
 
-        $inherited = \array_fill_keys(\array_keys(\getenv() + $_ENV + $_SERVER), false);
+        $process = new Process([$binary, ...$arguments], $directory, $env + self::environment(), timeout: null);
+        $process->start();
+
+        return new self($process, $name);
+    }
+
+    /**
+     * Environment of a child process: only the variables it needs, so the settings of the developer stay out.
+     *
+     * @return array<string, string|false> A variable set to false is removed.
+     */
+    public static function environment(): array
+    {
+        $inherited = \array_fill_keys(\array_map('strval', \array_keys(\getenv() + $_ENV + $_SERVER)), false);
         foreach (\getenv() as $variable => $value) {
             \in_array(\strtoupper((string) $variable), self::INHERITED_ENV, true) and $inherited[$variable] = $value;
         }
 
-        $process = new Process([$binary, ...$arguments], $directory, $env + $inherited, timeout: null);
-        $process->start();
-
-        return new self($process, $name);
+        return $inherited;
     }
 
     /**

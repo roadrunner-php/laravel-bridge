@@ -21,8 +21,26 @@ use Testo\Test;
 #[Test]
 final class ConfigCacheTest
 {
+    /**
+     * Variables of the developer the tests must not see: the package config reads the first ones, and a cache path
+     * outside the project would let the command overwrite the cache of a real application.
+     */
+    private const ISOLATED_ENV = [
+        'TEMPORAL_ADDRESS',
+        'TEMPORAL_NAMESPACE',
+        'TEMPORAL_TASK_QUEUE',
+        'APP_CONFIG_CACHE',
+        'APP_SERVICES_CACHE',
+        'APP_PACKAGES_CACHE',
+        'APP_EVENTS_CACHE',
+        'APP_ROUTES_CACHE',
+    ];
+
     private FrameworkState $state;
     private ProjectDirectory $project;
+
+    /** @var array<string, array{string|false, mixed, mixed}> Values from getenv(), $_ENV and $_SERVER. */
+    private array $environment = [];
 
     public static function createApplication(string $basePath): Application
     {
@@ -73,11 +91,26 @@ final class ConfigCacheTest
     {
         $this->state = FrameworkState::capture();
         $this->project = new ProjectDirectory();
+
+        // Laravel reads the environment through getenv(), $_ENV and $_SERVER.
+        foreach (self::ISOLATED_ENV as $name) {
+            $this->environment[$name] = [\getenv($name), $_ENV[$name] ?? null, $_SERVER[$name] ?? null];
+            \putenv($name);
+            unset($_ENV[$name], $_SERVER[$name]);
+        }
     }
 
     #[AfterTest]
     public function tearDown(): void
     {
+        // Every isolated variable is unset now, so only the ones that had a value are put back.
+        foreach ($this->environment as $name => [$env, $envArray, $server]) {
+            $env === false or \putenv("$name=$env");
+            $envArray === null or $_ENV[$name] = $envArray;
+            $server === null or $_SERVER[$name] = $server;
+        }
+        $this->environment = [];
+
         $this->state->restore();
         $this->project->remove();
     }

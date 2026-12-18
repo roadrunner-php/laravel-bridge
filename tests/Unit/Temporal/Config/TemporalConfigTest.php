@@ -96,10 +96,12 @@ final class TemporalConfigTest
     {
         $client = self::arrayClient([
             'address' => 'temporal:7233',
+            'namespace' => '',
             'tls' => ['rootCerts' => '', 'privateKey' => null],
             'authToken' => '',
         ]);
 
+        Assert::same($client->options->namespace, 'default');
         Assert::equals($client->connection->tls, new TlsConfig());
         Assert::null($client->connection->authToken);
     }
@@ -125,7 +127,7 @@ final class TemporalConfigTest
 
     #[DataSet([[], '`clients.default.address`'], 'no address')]
     #[DataSet([['address' => ''], '`clients.default.address`'], 'empty address')]
-    #[DataSet([['address' => 'a:1', 'namespace' => ''], '`clients.default.namespace`'], 'empty namespace')]
+    #[DataSet([['address' => 'a:1', 'namespace' => 5], '`clients.default.namespace`'], 'namespace of a wrong type')]
     #[DataSet([['address' => 'a:1', 'tls' => true], '`clients.default.tls` must be an array'], 'tls is not an array')]
     #[DataSet([['address' => 'a:1', 'tls' => ['rootCerts' => 5]], '`clients.default.tls.rootCerts`'], 'root certificates')]
     #[DataSet([['address' => 'a:1', 'tls' => ['privateKey' => 5]], '`clients.default.tls.privateKey`'], 'private key')]

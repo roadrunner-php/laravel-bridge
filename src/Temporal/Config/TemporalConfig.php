@@ -269,7 +269,7 @@ final class TemporalConfig
                 authToken: $token instanceof \Stringable ? $token : self::optionalString($token, "{$option}.authToken"),
             ),
             (new ClientOptions())->withNamespace(
-                self::nonEmptyString($client['namespace'] ?? 'default', "{$option}.namespace"),
+                self::optionalString($client['namespace'] ?? null, "{$option}.namespace") ?? 'default',
             ),
         );
     }
