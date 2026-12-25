@@ -25,7 +25,8 @@ final readonly class HttpWorker implements WorkerInterface
     public function start(WorkerOptionsInterface $options): void
     {
         // The worker is a CLI process, but the application it boots serves HTTP requests.
-        $_ENV['APP_RUNNING_IN_CONSOLE'] = false;
+        // Laravel's Env reads $_SERVER before $_ENV, so a value from the process environment must be replaced too.
+        $_ENV['APP_RUNNING_IN_CONSOLE'] = $_SERVER['APP_RUNNING_IN_CONSOLE'] = false;
 
         $roadRunnerClient = new RoadRunnerClient(
             $psr7Client = new PSR7Worker(

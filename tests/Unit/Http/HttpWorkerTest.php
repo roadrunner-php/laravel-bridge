@@ -35,6 +35,9 @@ final class HttpWorkerTest
 
     private ?bool $runningInConsole = null;
 
+    /** @var array{mixed, mixed} Prior `$_ENV` and `$_SERVER` values of `APP_RUNNING_IN_CONSOLE`. */
+    private array $consoleEnvironment = [null, null];
+
     public function test_requests_are_handled_until_the_worker_is_stopped(): void
     {
         $this->pushRequest('name=first');
@@ -73,6 +76,7 @@ final class HttpWorkerTest
 
     public function test_application_does_not_run_in_console(): void
     {
+        $_SERVER['APP_RUNNING_IN_CONSOLE'] = 'true';
         $this->relay->stop();
 
         $this->runWorker();
@@ -84,6 +88,7 @@ final class HttpWorkerTest
     public function setUp(): void
     {
         $this->events = [];
+        $this->consoleEnvironment = [$_ENV['APP_RUNNING_IN_CONSOLE'] ?? null, $_SERVER['APP_RUNNING_IN_CONSOLE'] ?? null];
         $this->state = FrameworkState::capture();
         $this->relay = new RecordedRelay();
     }
@@ -91,7 +96,10 @@ final class HttpWorkerTest
     #[AfterTest]
     public function tearDown(): void
     {
-        unset($_ENV['APP_RUNNING_IN_CONSOLE']);
+        [$env, $server] = $this->consoleEnvironment;
+        unset($_ENV['APP_RUNNING_IN_CONSOLE'], $_SERVER['APP_RUNNING_IN_CONSOLE']);
+        $env === null or $_ENV['APP_RUNNING_IN_CONSOLE'] = $env;
+        $server === null or $_SERVER['APP_RUNNING_IN_CONSOLE'] = $server;
         $this->state->restore();
         WorkerApplication::cleanUp();
         $this->relay->close();
