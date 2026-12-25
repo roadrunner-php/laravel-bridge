@@ -33,6 +33,8 @@ final class HttpWorkerTest
     /** @var list<string> */
     private array $events = [];
 
+    private ?bool $runningInConsole = null;
+
     public function test_requests_are_handled_until_the_worker_is_stopped(): void
     {
         $this->pushRequest('name=first');
@@ -69,6 +71,15 @@ final class HttpWorkerTest
         Assert::same($this->events, ['terminated', 'released', 'terminated', 'released', 'stopping']);
     }
 
+    public function test_application_does_not_run_in_console(): void
+    {
+        $this->relay->stop();
+
+        $this->runWorker();
+
+        Assert::false($this->runningInConsole);
+    }
+
     #[BeforeTest]
     public function setUp(): void
     {
@@ -80,6 +91,7 @@ final class HttpWorkerTest
     #[AfterTest]
     public function tearDown(): void
     {
+        unset($_ENV['APP_RUNNING_IN_CONSOLE']);
         $this->state->restore();
         WorkerApplication::cleanUp();
         $this->relay->close();
@@ -112,6 +124,7 @@ final class HttpWorkerTest
     private function runWorker(): void
     {
         $options = WorkerApplication::options(new RecordingExceptionHandler(), function (Application $app): void {
+            $this->runningInConsole = $app->runningInConsole();
             $names = [
                 RequestTerminated::class => 'terminated',
                 OperationReleased::class => 'released',
